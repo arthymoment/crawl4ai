@@ -1,0 +1,42 @@
+# docker-compose.yml (已加入 API Token 引用)
+
+services:
+  # Crawl4AI 主服務 (已整合前後端)
+  crawl4ai:
+    image: unclecode/crawl4ai:latest
+    container_name: crawl4ai-service
+    restart: unless-stopped
+    ports:
+      - "${CRAWL4AI_PORT}:11235"
+    environment:
+      - TZ=${TZ}
+      - REDIS_HOST=crawl4ai-redis
+      - REDIS_PORT=6379
+      - RUNNER_MODE=local
+      - API_TOKEN=${API_TOKEN} # <--- 新增此行以讀取 .env 中的 Token
+    networks:
+      - crawl4ai-net
+    volumes:
+      - ${HOST_DATA_PATH}:/app/data
+    depends_on:
+      - crawl4ai-redis
+
+  # Redis: 用於快取與任務佇列
+  crawl4ai-redis:
+    image: redis:alpine
+    container_name: crawl4ai-redis
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+    networks:
+      - crawl4ai-net
+    volumes:
+      - redis-data:/data
+
+networks:
+  crawl4ai-net:
+    driver: bridge
+
+volumes:
+  redis-data:
+    driver: local
